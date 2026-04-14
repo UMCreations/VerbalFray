@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5ce4a0d2143de4c5892c84c9feefd156, type: 3}
+  m_Name: NewBoardData
+  m_EditorClassIdentifier: 
+  guaranteedMoves:
+  - {fileID: 11400000, guid: b0f19a58e05964154ac4180e012178a4, type: 2}
+  - {fileID: 11400000, guid: b191e1cd2d4c14b02a35f96e9b893d7b, type: 2}
+  - {fileID: 11400000, guid: ee1fcddd91be64cf1906baa53af554f4, type: 2}
+  - {fileID: 11400000, guid: b86be89e2721043f59057770c7331f99, type: 2}
+  - {fileID: 11400000, guid: e0210eb09fc4a47f99edbd99082ec649, type: 2}
+  - {fileID: 11400000, guid: 2a726125f7fb84498b3ef07ce63818b4, type: 2}
+  - {fileID: 11400000, guid: 3526357fcf686419b9122cbcf15108d1, type: 2}
+  - {fileID: 11400000, guid: c191e1cd2d4c14b02a35f96e9b893d7c, type: 2}
+  - {fileID: 11400000, guid: a191e1cd2d4c14b02a35f96e9b893d7a, type: 2}
+  - {fileID: 11400000, guid: 278e2e74edf8d42af8a140725e409087, type: 2}
+  - {fileID: 11400000, guid: aa17922bf66224f3088c6be41bcc58d3, type: 2}
+  - {fileID: 11400000, guid: 3191e1cd2d4c14b02a35f96e9b893d76, type: 2}
+  - {fileID: 11400000, guid: 9791180d1fdd04dc598aa5a2929ac3ba, type: 2}
+  - {fileID: 11400000, guid: df59d0da17b1b415ba4648cf9c8166bd, type: 2}
+  - {fileID: 11400000, guid: d97545dd4f1c64e83b1d828c2b4c7501, type: 2}
+  - {fileID: 11400000, guid: bc334a8eddd344ca69ab32bbe62d2460, type: 2}
+  - {fileID: 11400000, guid: aa2746ac4814545a5ae42c9e87998910, type: 2}
+  - {fileID: 11400000, guid: 86cae03e80aa64960bb62a3a17d8bd35, type: 2}
+  - {fileID: 11400000, guid: d397438f04e9146569d0f6b07d3f2cad, type: 2}
+  dice:
+  - PUNCHI
+  - KICKLO
+  - BLOCKE
+  - PARRYS
+  - HEALST
+  - GUARDJ
+  - FISTEO
+  - SLASHM
+  - PUNCHI
+  - KICKLO
+  - BLOCKE
+  - PARRYS
+  - HEALST
+  - GUARDJ
+  - FISTEO
+  - SLASHM

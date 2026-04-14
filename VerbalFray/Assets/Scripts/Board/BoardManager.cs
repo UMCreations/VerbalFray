@@ -11,6 +11,14 @@ namespace VerbalFray.Board
         [SerializeField] private Vector2Int gridSize = new Vector2Int(4, 4);
         [SerializeField] private GameObject tilePrefab;
         [SerializeField] private Transform gridParent;
+        
+        [Header("Debug/Testing")]
+        [SerializeField] private string debugForceWord = ""; 
+        [SerializeField] private int minWordLength = 3;
+
+        [Header("Seeding Settings")]
+        [SerializeField] private bool useSmartSeeding = true;
+        [SerializeField] private int maxWordsToSeed = 2;
 
         private List<LetterTile> _allTiles = new List<LetterTile>();
         private List<LetterTile> _currentPath = new List<LetterTile>();
@@ -57,19 +65,97 @@ namespace VerbalFray.Board
                 shuffledDice[rnd] = temp;
             }
 
+            // Initialize grid with nulls
+            char[,] gridLetters = new char[gridSize.x, gridSize.y];
+            
+            if (useSmartSeeding && boardData != null && boardData.guaranteedMoves != null)
+            {
+                SeedValidWords(gridLetters);
+            }
+
             for (int y = 0; y < gridSize.y; y++)
             {
                 for (int x = 0; x < gridSize.x; x++)
                 {
                     int index = y * gridSize.x + x;
-                    char letter = (index < shuffledDice.Count) ? shuffledDice[index][Random.Range(0, 6)] : 'A';
+                    char letter = gridLetters[x, y];
                     
+                    // Fallback to random if not seeded
+                    if (letter == '\0')
+                    {
+                        letter = (index < shuffledDice.Count) ? shuffledDice[index][Random.Range(0, 6)] : 'A';
+                    }
+                    
+                    // Force word injection for testing (highest priority)
+                    if (!string.IsNullOrEmpty(debugForceWord) && index < debugForceWord.Length)
+                    {
+                        letter = char.ToUpper(debugForceWord[index]);
+                    }
+
                     GameObject go = Instantiate(tilePrefab, gridParent);
                     LetterTile tile = go.GetComponent<LetterTile>();
                     tile.Initialize(new Vector2Int(x, y), letter, this);
                     _allTiles.Add(tile);
                 }
             }
+        }
+
+        private void SeedValidWords(char[,] grid)
+        {
+            if (boardData.guaranteedMoves.Count == 0) return;
+
+            int wordsToSeed = Mathf.Min(maxWordsToSeed, boardData.guaranteedMoves.Count);
+            HashSet<Vector2Int> occupied = new HashSet<Vector2Int>();
+
+            // Shuffle moves to pick different ones each time
+            List<CombatMoveSO> shuffledMoves = new List<CombatMoveSO>(boardData.guaranteedMoves);
+            for (int i = 0; i < shuffledMoves.Count; i++)
+            {
+                int rnd = Random.Range(i, shuffledMoves.Count);
+                var temp = shuffledMoves[i];
+                shuffledMoves[i] = shuffledMoves[rnd];
+                shuffledMoves[rnd] = temp;
+            }
+
+            for (int i = 0; i < wordsToSeed; i++)
+            {
+                string word = shuffledMoves[i].word.ToUpper();
+                
+                // Find a starting point
+                Vector2Int currentPos = new Vector2Int(Random.Range(0, gridSize.x), Random.Range(0, gridSize.y));
+                
+                // Simple random walk to place the word
+                for (int len = 0; len < word.Length; len++)
+                {
+                    if (occupied.Contains(currentPos)) break; // Stop seeding this word if we hit a wall
+                    
+                    grid[currentPos.x, currentPos.y] = word[len];
+                    occupied.Add(currentPos);
+
+                    // Move to a random neighbor for the next letter
+                    List<Vector2Int> neighbors = GetUnoccupiedNeighbors(currentPos, occupied);
+                    if (neighbors.Count == 0) break;
+                    currentPos = neighbors[Random.Range(0, neighbors.Count)];
+                }
+            }
+        }
+
+        private List<Vector2Int> GetUnoccupiedNeighbors(Vector2Int pos, HashSet<Vector2Int> occupied)
+        {
+            List<Vector2Int> results = new List<Vector2Int>();
+            for (int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    if (x == 0 && y == 0) continue;
+                    Vector2Int n = new Vector2Int(pos.x + x, pos.y + y);
+                    if (n.x >= 0 && n.x < gridSize.x && n.y >= 0 && n.y < gridSize.y && !occupied.Contains(n))
+                    {
+                        results.Add(n);
+                    }
+                }
+            }
+            return results;
         }
 
         public void OnTilePointerDown(LetterTile tile)
@@ -103,12 +189,17 @@ namespace VerbalFray.Board
             if (!_isSelecting) return;
             _isSelecting = false;
             
-            StringBuilder sb = new StringBuilder();
-            foreach (var t in _currentPath) sb.Append(t.Letter);
+            string word = CurrentWord.ToUpper();
             
-            string word = sb.ToString();
-            Debug.Log($"Word Trace Completed: {word}");
-            OnWordSelected?.Invoke(word);
+            if (word.Length >= minWordLength)
+            {
+                Debug.Log($"<b>[Board]</b> Word Trace Completed: <color=yellow>{word}</color>");
+                OnWordSelected?.Invoke(word);
+            }
+            else
+            {
+                Debug.Log($"<b>[Board]</b> Word '{word}' is too short (Min: {minWordLength}).");
+            }
 
             // Reset tile visuals
             foreach (var t in _currentPath) t.SetSelected(false);
@@ -132,6 +223,7 @@ namespace VerbalFray.Board
 
         private bool IsAdjacent(LetterTile tile1, LetterTile tile2)
         {
+            if (tile1 == tile2) return false;
             Vector2Int diff = tile1.GridIndex - tile2.GridIndex;
             return Mathf.Abs(diff.x) <= 1 && Mathf.Abs(diff.y) <= 1;
         }

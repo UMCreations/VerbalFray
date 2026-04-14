@@ -5,13 +5,18 @@ namespace VerbalFray.Data
     [CreateAssetMenu(fileName = "NewBoardData", menuName = "VerbalFray/Board Data")]
     public class BoardDataSO : ScriptableObject
     {
-        [Tooltip("16 dice for a 4x4 board. Each string should have 6 letters.")]
+        [Header("Guaranteed Combat Moves")]
+        [Tooltip("These words will be 'snaked' into the board for the player to find easily.")]
+        public System.Collections.Generic.List<CombatMoveSO> guaranteedMoves;
+
+        [Header("Dice Distribution")]
+        [Tooltip("Standard 4x4 distributions for non-seeded tiles.")]
         public string[] dice = new string[]
         {
-            "PUNCHI", "KICKLO", "BLOCKE", "PARRYS",
-            "HEALST", "GUARDJ", "FISTEO", "SLASHM",
-            "PUNCHI", "KICKLO", "BLOCKE", "PARRYS",
-            "HEALST", "GUARDJ", "FISTEO", "SLASHM"
+            "AAEEGN", "ABBJOO", "ACHOPS", "AFFKPS",
+            "AOOTTW", "CIMOTU", "DEILRX", "DELRVY",
+            "DISTTY", "EEGHNW", "EEINSU", "EHRTVW",
+            "EIOSST", "ELRTTY", "HIMNQU", "HLNNRZ"
         };
     }
 }
