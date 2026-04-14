@@ -70,10 +70,11 @@ namespace VerbalFray.Core
 
         private bool CanSpellWord(string word)
         {
+            Vector2Int size = boardManager.GridSize;
             // Simple DFS solver
-            for (int y = 0; y < 4; y++)
+            for (int y = 0; y < size.y; y++)
             {
-                for (int x = 0; x < 4; x++)
+                for (int x = 0; x < size.x; x++)
                 {
                     if (CheckWordFromPosition(word, 0, new Vector2Int(x, y), new HashSet<Vector2Int>()))
                         return true;
@@ -84,10 +85,11 @@ namespace VerbalFray.Core
 
         private bool CheckWordFromPosition(string word, int charIndex, Vector2Int pos, HashSet<Vector2Int> used)
         {
+            Vector2Int size = boardManager.GridSize;
             if (charIndex >= word.Length) return true;
             
             // Check bounds
-            if (pos.x < 0 || pos.x >= 4 || pos.y < 0 || pos.y >= 4) return false;
+            if (pos.x < 0 || pos.x >= size.x || pos.y < 0 || pos.y >= size.y) return false;
             if (used.Contains(pos)) return false;
 
             // Get tile letter (Need a reference to the actual letters on the board)

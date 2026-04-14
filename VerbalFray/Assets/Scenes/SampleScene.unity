@@ -970,7 +970,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHealth: 100
-  currentHealth: 0
+  currentHealth: 100
   animator: {fileID: 0}
   effectSpawnPoint: {fileID: 0}
 --- !u!135 &649479271
@@ -1298,7 +1298,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxHealth: 100
-  currentHealth: 0
+  currentHealth: 100
   animator: {fileID: 0}
   effectSpawnPoint: {fileID: 0}
 --- !u!65 &761485898

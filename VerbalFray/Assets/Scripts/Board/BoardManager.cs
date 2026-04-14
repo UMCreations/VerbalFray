@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using System.Text;
 using VerbalFray.Data;
@@ -8,9 +9,11 @@ namespace VerbalFray.Board
     public class BoardManager : MonoBehaviour
     {
         [SerializeField] private BoardDataSO boardData;
+        [Header("Board Config")]
         [SerializeField] private Vector2Int gridSize = new Vector2Int(4, 4);
         [SerializeField] private GameObject tilePrefab;
         [SerializeField] private Transform gridParent;
+        public Vector2Int GridSize => gridSize;
         
         [Header("Debug/Testing")]
         [SerializeField] private string debugForceWord = ""; 
@@ -18,7 +21,7 @@ namespace VerbalFray.Board
 
         [Header("Seeding Settings")]
         [SerializeField] private bool useSmartSeeding = true;
-        [SerializeField] private int maxWordsToSeed = 2;
+        [SerializeField] private int maxWordsToSeed = 8;
 
         [Header("Juice & Mechanics")]
         [SerializeField] private int maxShuffleCharges = 3;
@@ -117,7 +120,12 @@ namespace VerbalFray.Board
 
                     GameObject go = Instantiate(tilePrefab, gridParent);
                     LetterTile tile = go.GetComponent<LetterTile>();
+                    
+                    // If the letter was seeded, it's NOT a placeholder
+                    bool isPlaceholder = (gridLetters[x, y] == '\0');
                     tile.Initialize(new Vector2Int(x, y), letter, this);
+                    tile.SetLetter(letter, isPlaceholder); 
+                    
                     _allTiles.Add(tile);
                 }
             }
@@ -127,40 +135,85 @@ namespace VerbalFray.Board
         {
             if (boardData.guaranteedMoves.Count == 0) return;
 
-            int wordsToSeed = Mathf.Min(maxWordsToSeed, boardData.guaranteedMoves.Count);
-            HashSet<Vector2Int> occupied = new HashSet<Vector2Int>();
-
-            // Shuffle moves to pick different ones each time
+            // Shuffle moves
             List<CombatMoveSO> shuffledMoves = new List<CombatMoveSO>(boardData.guaranteedMoves);
-            for (int i = 0; i < shuffledMoves.Count; i++)
-            {
-                int rnd = Random.Range(i, shuffledMoves.Count);
-                var temp = shuffledMoves[i];
-                shuffledMoves[i] = shuffledMoves[rnd];
-                shuffledMoves[rnd] = temp;
-            }
+            shuffledMoves = shuffledMoves.OrderBy(x => Random.value).ToList();
 
-            for (int i = 0; i < wordsToSeed; i++)
+            int wordsSeeded = 0;
+            foreach (var move in shuffledMoves)
             {
-                string word = shuffledMoves[i].word.ToUpper();
-                
-                // Find a starting point
-                Vector2Int currentPos = new Vector2Int(Random.Range(0, gridSize.x), Random.Range(0, gridSize.y));
-                
-                // Simple random walk to place the word
-                for (int len = 0; len < word.Length; len++)
+                if (wordsSeeded >= maxWordsToSeed) break;
+
+                if (TryPlaceWordOnGrid(move.word.ToUpper(), grid))
                 {
-                    if (occupied.Contains(currentPos)) break; // Stop seeding this word if we hit a wall
-                    
-                    grid[currentPos.x, currentPos.y] = word[len];
-                    occupied.Add(currentPos);
-
-                    // Move to a random neighbor for the next letter
-                    List<Vector2Int> neighbors = GetUnoccupiedNeighbors(currentPos, occupied);
-                    if (neighbors.Count == 0) break;
-                    currentPos = neighbors[Random.Range(0, neighbors.Count)];
+                    wordsSeeded++;
                 }
             }
+            Debug.Log($"<b>[Board]</b> Density Seeding Complete. Placed {wordsSeeded} words.");
+        }
+
+        private bool TryPlaceWordOnGrid(string word, char[,] grid)
+        {
+            int totalTiles = gridSize.x * gridSize.y;
+            List<int> indices = Enumerable.Range(0, totalTiles).OrderBy(x => Random.value).ToList();
+
+            foreach (int i in indices)
+            {
+                Vector2Int startPos = new Vector2Int(i % gridSize.x, i / gridSize.x);
+                if (RecursiveWordPlacementOnGrid(word, 0, startPos, new HashSet<Vector2Int>(), grid, out List<Vector2Int> path))
+                {
+                    // Success! Commit letters to the char grid
+                    foreach (var pos in path)
+                    {
+                        grid[pos.x, pos.y] = word[path.IndexOf(pos)];
+                    }
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private bool RecursiveWordPlacementOnGrid(string word, int charIndex, Vector2Int pos, HashSet<Vector2Int> used, char[,] grid, out List<Vector2Int> path)
+        {
+            path = new List<Vector2Int>();
+
+            if (pos.x < 0 || pos.x >= gridSize.x || pos.y < 0 || pos.y >= gridSize.y || used.Contains(pos)) return false;
+
+            // Check if grid tile is empty OR matches current character (allowing overlap)
+            char currentGridChar = grid[pos.x, pos.y];
+            if (currentGridChar != '\0' && currentGridChar != word[charIndex]) return false;
+
+            used.Add(pos);
+            path.Add(pos);
+
+            if (charIndex == word.Length - 1) return true;
+
+            List<Vector2Int> neighbors = GetShuffledNeighbors(pos);
+            foreach (var nextPos in neighbors)
+            {
+                if (RecursiveWordPlacementOnGrid(word, charIndex + 1, nextPos, used, grid, out List<Vector2Int> subPath))
+                {
+                    path.AddRange(subPath);
+                    return true;
+                }
+            }
+
+            used.Remove(pos);
+            return false;
+        }
+
+        private List<Vector2Int> GetShuffledNeighbors(Vector2Int pos)
+        {
+            List<Vector2Int> neighbors = new List<Vector2Int>();
+            for (int dx = -1; dx <= 1; dx++)
+            {
+                for (int dy = -1; dy <= 1; dy++)
+                {
+                    if (dx == 0 && dy == 0) continue;
+                    neighbors.Add(new Vector2Int(pos.x + dx, pos.y + dy));
+                }
+            }
+            return neighbors.OrderBy(x => Random.value).ToList();
         }
 
         private List<Vector2Int> GetUnoccupiedNeighbors(Vector2Int pos, HashSet<Vector2Int> occupied)

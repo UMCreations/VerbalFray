@@ -18,20 +18,27 @@ namespace VerbalFray.Board
         private Vector2Int _gridIndex;
         private char _letter;
         private bool _isSelected;
+        private bool _isPlaceholder;
         private BoardManager _boardManager;
 
         public Vector2Int GridIndex => _gridIndex;
         public char Letter => _letter;
         public bool IsSelected => _isSelected;
+        public bool IsPlaceholder => _isPlaceholder;
 
         public void Initialize(Vector2Int index, char letter, BoardManager manager)
         {
             _gridIndex = index;
-            _letter = letter;
             _boardManager = manager;
-            
-            letterText.text = letter.ToString().ToUpper();
+            SetLetter(letter, true); // Initialize as placeholder
             SetSelected(false);
+        }
+
+        public void SetLetter(char letter, bool isPlaceholder)
+        {
+            _letter = char.ToUpper(letter);
+            _isPlaceholder = isPlaceholder;
+            letterText.text = _letter.ToString();
         }
 
         public void SetSelected(bool selected)
