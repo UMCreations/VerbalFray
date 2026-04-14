@@ -20,6 +20,10 @@ namespace VerbalFray.Board
         [SerializeField] private bool useSmartSeeding = true;
         [SerializeField] private int maxWordsToSeed = 2;
 
+        [Header("Juice & Mechanics")]
+        [SerializeField] private int maxShuffleCharges = 3;
+        private int _currentShuffleCharges;
+
         private List<LetterTile> _allTiles = new List<LetterTile>();
         private List<LetterTile> _currentPath = new List<LetterTile>();
         private bool _isSelecting = false;
@@ -38,9 +42,28 @@ namespace VerbalFray.Board
         public delegate void WordSelectedEvent(string word);
         public event WordSelectedEvent OnWordSelected;
 
+        private void Awake()
+        {
+            _currentShuffleCharges = maxShuffleCharges;
+        }
+
         private void Start()
         {
             GenerateBoard();
+        }
+
+        public void ShuffleBoard()
+        {
+            if (_currentShuffleCharges > 0)
+            {
+                _currentShuffleCharges--;
+                Debug.Log($"<b>[Board]</b> Shuffling! Charges remaining: {_currentShuffleCharges}");
+                GenerateBoard();
+            }
+            else
+            {
+                Debug.Log("<b>[Board]</b> No shuffle charges remaining!");
+            }
         }
 
         public void GenerateBoard()
@@ -204,6 +227,16 @@ namespace VerbalFray.Board
             // Reset tile visuals
             foreach (var t in _currentPath) t.SetSelected(false);
             _currentPath.Clear();
+        }
+
+        public char GetLetterAt(Vector2Int pos)
+        {
+            int index = pos.y * gridSize.x + pos.x;
+            if (index >= 0 && index < _allTiles.Count)
+            {
+                return _allTiles[index].Letter;
+            }
+            return '\0';
         }
 
         private void AddToPath(LetterTile tile)
